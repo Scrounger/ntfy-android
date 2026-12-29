@@ -136,7 +136,7 @@ class DetailAdapter(private val activity: Activity, private val lifecycleScope: 
 
                 val autoLinkMask = listOf(
                     Linkify.WEB_URLS to "web",
-                    Linkify.EMAIL_ADDRESSES to "email",
+                    Linkify.EMAIL_ADDRESSES to "mail",
                     Linkify.PHONE_NUMBERS to "phone"
                 ).filter { linkHandler?.contains(it.second) == true }
                     .fold(0) { acc, pair -> acc or pair.first }

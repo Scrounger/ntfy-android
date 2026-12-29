@@ -378,6 +378,8 @@ class NotificationService(val context: Context) {
             putExtra(MainActivity.EXTRA_SUBSCRIPTION_DISPLAY_NAME, displayName(appBaseUrl, subscription))
             putExtra(MainActivity.EXTRA_SUBSCRIPTION_INSTANT, subscription.instant)
             putExtra(MainActivity.EXTRA_SUBSCRIPTION_MUTED_UNTIL, subscription.mutedUntil)
+            putExtra(MainActivity.EXTRA_SUBSCRIPTION_LAYOUT, subscription.layout)
+            putExtra(MainActivity.EXTRA_SUBSCRIPTION_LINK_HANDLER, subscription.linkHandler)
         }
         return TaskStackBuilder.create(context).run {
             addNextIntentWithParentStack(intent) // Add the intent, which inflates the back stack

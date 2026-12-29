@@ -29,6 +29,7 @@
     <string name="settings_backup_restore_restore_key" translatable="false">Restore</string>
     <string name="settings_advanced_broadcast_key" translatable="false">BroadcastEnabled</string>
     <string name="settings_advanced_unifiedpush_key" translatable="false">UnifiedPushEnabled</string>
+    <string name="settings_advanced_firebase_delivery_key" translatable="false">FirebaseDelivery</string>
     <string name="settings_advanced_custom_headers_key" translatable="false">CustomHeaders</string>
     <string name="settings_advanced_certificates_key" translatable="false">ManageCertificates</string>
     <string name="settings_advanced_record_logs_key" translatable="false">RecordLogs</string>
@@ -36,6 +37,7 @@
     <string name="settings_advanced_clear_logs_key" translatable="false">ClearLogs</string>
     <string name="settings_advanced_connection_protocol_key" translatable="false">ConnectionProtocol</string>
     <string name="settings_advanced_exact_alarms_key" translatable="false">ExactAlarms</string>
+    <string name="settings_about_support_id_key" translatable="false">SupportID</string>
     <string name="settings_about_version_key" translatable="false">Version</string>
 
     <!-- Detail settings constants -->
@@ -47,6 +49,7 @@
     <string name="detail_settings_notifications_min_priority_key" translatable="false">SubscriptionMinPriority</string>
     <string name="detail_settings_notifications_auto_delete_key" translatable="false">SubscriptionAutoDelete</string>
     <string name="detail_settings_notifications_insistent_max_priority_key" translatable="false">SubscriptionInsistentMaxPriority</string>
+    <string name="settings_advanced_connection_alert_key" translatable="false">ConnectionAlert</string>
     <string name="detail_settings_appearance_header_key" translatable="false">SubscriptionAppearance</string>
     <string name="detail_settings_appearance_icon_set_key" translatable="false">SubscriptionIconSet</string>
     <string name="detail_settings_appearance_icon_remove_key" translatable="false">SubscriptionIconRemove</string>
@@ -190,6 +193,32 @@
         <item>-1</item> <!-- Same as Repository.INSISTENT_MAX_PRIORITY_USE_GLOBAL -->
         <item>1</item>
         <item>0</item>
+    </string-array>
+    <string-array name="settings_advanced_connection_alert_entries">
+        <item>@string/settings_advanced_connection_alert_never</item>
+        <item>@string/settings_advanced_connection_alert_five_minutes</item>
+        <item>@string/settings_advanced_connection_alert_fifteen_minutes</item>
+        <item>@string/settings_advanced_connection_alert_one_hour</item>
+        <item>@string/settings_advanced_connection_alert_three_hours</item>
+        <item>@string/settings_advanced_connection_alert_twelve_hours</item>
+    </string-array>
+    <string-array name="settings_advanced_connection_alert_values">
+        <item>0</item>
+        <item>300</item>
+        <item>900</item>
+        <item>3600</item>
+        <item>10800</item>
+        <item>43200</item>
+    </string-array>
+    <string-array name="settings_advanced_firebase_delivery_entries">
+        <item>@string/settings_advanced_firebase_delivery_entry_auto</item>
+        <item>@string/settings_advanced_firebase_delivery_entry_topic</item>
+        <item>@string/settings_advanced_firebase_delivery_entry_device</item>
+    </string-array>
+    <string-array name="settings_advanced_firebase_delivery_values">
+        <item>auto</item>
+        <item>topic</item>
+        <item>device</item>
     </string-array>
     <string-array name="settings_advanced_connection_protocol_entries">
         <item>@string/settings_advanced_connection_protocol_entry_jsonhttp</item>

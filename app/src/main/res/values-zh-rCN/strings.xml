@@ -18,7 +18,7 @@
     <string name="main_action_mode_delete_dialog_cancel">取消</string>
     <string name="main_item_status_reconnecting">正在重新连接……</string>
     <string name="main_item_date_yesterday">昨天</string>
-    <string name="main_item_status_unified_push">%1$s（統一推送）</string>
+    <string name="main_item_status_unified_push">%1$s（统一推送）</string>
     <string name="main_how_to_link">详细的说明请见 ntfy.sh 和帮助文档。</string>
     <string name="main_unified_push_toast">此通知由 %1$s 通过 UnifiedPush 管理</string>
     <string name="main_banner_battery_text">请关闭对本应用的电量优化以避免通知推送问题。</string>
@@ -142,7 +142,7 @@
     <string name="common_priority_default_name">默认优先级</string>
     <string name="common_priority_high_name">高优先级</string>
     <string name="common_priority_max_name">最高优先级</string>
-    <string name="channel_subscriber_service_name">订阅服务</string>
+    <string name="channel_subscriber_service_name">后台服务</string>
     <string name="channel_subscriber_notification_title">正在监听通知</string>
     <string name="channel_subscriber_notification_noinstant_text">已订阅主题</string>
     <string name="channel_subscriber_notification_noinstant_text_one">已订阅 1 个主题</string>
@@ -243,6 +243,8 @@
     <string name="settings_advanced_connection_protocol_summary_ws">使用 WebSockets 连接到服务器。这是推荐的方法，但可能需要在你的代理中进行额外配置。</string>
     <string name="settings_advanced_connection_protocol_entry_jsonhttp">HTTP 传输的 JSON 数据流</string>
     <string name="settings_about_header">关于</string>
+    <string name="settings_about_support_id_title">技术支持 ID</string>
+    <string name="settings_about_support_id_not_registered">尚未注册</string>
     <string name="notification_popup_file_downloading">下载中 %1$s, %2$d%%
 \n%3$s</string>
     <string name="settings_notifications_header">通知</string>
@@ -335,6 +337,13 @@
     <string name="settings_notifications_insistent_max_priority_summary_disabled">最高优先级通知，但只提醒一次</string>
     <string name="detail_settings_notifications_open_channels_title">配置通知设置</string>
     <string name="settings_advanced_unifiedpush_summary_disabled">ntfy 不再会作为 UnifiedPush 的一个分发器</string>
+    <string name="settings_advanced_firebase_delivery_title">Firebase 推送方式</string>
+    <string name="settings_advanced_firebase_delivery_summary_auto">由服务器决定 Firebase 如何向此设备推送通知</string>
+    <string name="settings_advanced_firebase_delivery_summary_topic">无论服务器如何设置，都通过 Firebase 主题接收通知。如果通知缺失，请尝试此选项。</string>
+    <string name="settings_advanced_firebase_delivery_summary_device">无论服务器如何设置，都接收直接发送到此设备的通知，而不是通过 Firebase 主题</string>
+    <string name="settings_advanced_firebase_delivery_entry_auto">自动（推荐）</string>
+    <string name="settings_advanced_firebase_delivery_entry_topic">Firebase 主题</string>
+    <string name="settings_advanced_firebase_delivery_entry_device">直接发送到此设备</string>
     <string name="settings_advanced_unifiedpush_title">启用 UnifiedPush</string>
     <string name="settings_advanced_unifiedpush_summary_enabled">ntfy 将作为 UnifiedPush 的一个分发器</string>
     <string name="main_banner_websocket_reconnect_text">为确保 WebSocket 在后台重新连接，请授予 ntfy 闹钟和提醒权限</string>
@@ -469,8 +478,30 @@
     <string name="detail_no_search_results">搜索没有返回结果</string>
     <string name="detail_menu_search">搜索通知</string>
     <string name="detail_menu_search_hint">在通知中搜索</string>
+    <string name="detail_action_mode_menu_select_all">全选</string>
     <string name="common_button_reset_to_default">重置为默认</string>
-    <string name="channel_subscriber_notification_reconnecting_one">正重新连接到 1 个主题…</string>
-    <string name="channel_subscriber_notification_reconnecting_other">正重新连接到 %1$d 个主题…</string>
     <string name="default_server_dialog_url_error_invalid">输入有效的服务 URL，如 https://ntfy.example.com</string>
+    <string name="connection_alert_title">连接丢失</string>
+    <string name="connection_alert_text_one">已无法连接到 %1$s 超过 %2$d 分钟。检查网络连接。</string>
+    <string name="connection_alert_text_multiple">已无法连接到 %1$d 台服务器超过 %2$d 分钟。检查网络连接。</string>
+    <string name="connection_alert_action_snooze">延后 %1$d 小时</string>
+    <string name="connection_alert_action_never">永不显示</string>
+    <string name="channel_connection_alert_name">连接警报</string>
+    <string name="main_banner_no_network_text">未联网</string>
+    <string name="settings_advanced_connection_alert_title">连接断开时示警</string>
+    <string name="settings_advanced_connection_alert_summary_never">无法连接到 ntfy 服务器时永远不通知</string>
+    <string name="settings_advanced_connection_alert_summary_five_minutes">如果无法连接到 ntfy 服务器超过 5 分钟就发出通知</string>
+    <string name="settings_advanced_connection_alert_summary_fifteen_minutes">如果无法连接到 ntfy 服务器超过 15 分钟就发出通知</string>
+    <string name="settings_advanced_connection_alert_summary_one_hour">如果无法连接到 ntfy 服务器超过 1 小时就发出通知</string>
+    <string name="settings_advanced_connection_alert_summary_three_hours">如果无法连接到 ntfy 服务器超过 3 小时就发出通知</string>
+    <string name="settings_advanced_connection_alert_summary_twelve_hours">如果无法连接到 ntfy 服务器超过 12 小时就发出通知</string>
+    <string name="settings_advanced_connection_alert_never">永不</string>
+    <string name="settings_advanced_connection_alert_five_minutes">5 分钟后</string>
+    <string name="settings_advanced_connection_alert_fifteen_minutes">15 分钟后</string>
+    <string name="settings_advanced_connection_alert_one_hour">1 小时后</string>
+    <string name="settings_advanced_connection_alert_three_hours">3 小时后</string>
+    <string name="settings_advanced_connection_alert_twelve_hours">12 小时后</string>
+    <string name="connection_alert_snoozed_toast">连接丢失警报推迟了 %1$d 小时</string>
+    <string name="channel_subscriber_notification_no_network_title">正在等待网络</string>
+    <string name="channel_subscriber_notification_no_network_text">当 Wi-Fi 或移动数据可用时通知将恢复</string>
 </resources>

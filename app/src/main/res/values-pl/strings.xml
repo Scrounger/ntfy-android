@@ -7,7 +7,7 @@
     <string name="channel_subscriber_notification_title">Oczekiwanie na przychodzące powiadomienia</string>
     <string name="channel_subscriber_notification_instant_text">Subskrybujesz tematy z natychmiastowym dostarczaniem</string>
     <string name="common_priority_high_name">Wysoki priorytet</string>
-    <string name="channel_subscriber_service_name">Usługa subskrypcji</string>
+    <string name="channel_subscriber_service_name">Usługa w tle</string>
     <string name="add_dialog_login_username_hint">Nazwa użytkownika</string>
     <string name="detail_action_mode_delete_dialog_message">Usunąć wybrane powiadomienie(a) trwale\?</string>
     <string name="detail_action_mode_delete_dialog_cancel">Anuluj</string>
@@ -125,6 +125,7 @@
     <string name="detail_menu_test">Wyślij powiadomienie testowe</string>
     <string name="detail_menu_copy_url">Kopiuj adres tematu</string>
     <string name="detail_menu_unsubscribe">Zrezygnuj z subskrypcji</string>
+    <string name="detail_action_mode_menu_select_all">Zaznacz wszystko</string>
     <string name="detail_action_mode_menu_delete">Usuń</string>
     <string name="detail_menu_disable_instant">Wyłącz natychmiastowe dostarczanie</string>
     <string name="detail_item_download_info_download_failed_expired">pobieranie nie powiodło się, łącze wygasło</string>
@@ -139,6 +140,8 @@
     <string name="settings_general_default_base_url_title">Serwer domyślny</string>
     <string name="settings_advanced_broadcast_summary_enabled">Aplikacje mogą odbierać przychodzące powiadomienia jako transmisje</string>
     <string name="settings_about_header">Informacje o</string>
+    <string name="settings_about_support_id_title">ID dla pomocy technicznej</string>
+    <string name="settings_about_support_id_not_registered">Jeszcze nie zarejestrowano</string>
     <string name="user_dialog_button_add">Dodaj użytkownika</string>
     <string name="main_menu_notifications_disabled_forever">Powiadomienia wyciszone</string>
     <string name="main_menu_notifications_enabled">Powiadomienia włączone</string>
@@ -218,7 +221,7 @@
     <string name="share_content_title">Podgląd wiadomości</string>
     <string name="add_dialog_base_urls_dropdown_choose">Wybierz adres URL usługi</string>
     <string name="detail_how_to_intro">Aby wysłać powiadomienia do tego tematu, wyślij PUT lub POST-Request na adres URL tematu.</string>
-    <string name="detail_how_to_example">Przykład (za pomocą curl):<br/><tt>$ curl -d \"Cześć\" %1$s</tt></string>
+    <string name="detail_how_to_example"><![CDATA[Przykład (za pomocą curl):<br/><tt>$ curl -d \"Cześć\" %1$s</tt>]]></string>
     <string name="detail_how_to_link">Szczegółowe instrukcje są dostępne w ntfy.sh, oraz w dokumentacji.</string>
     <string name="detail_clear_dialog_message">Usunąć wszystkie powiadomienia z tego tematu\?</string>
     <string name="detail_item_tags">Tagi: %1$s</string>
@@ -337,6 +340,13 @@
     <string name="settings_notifications_insistent_max_priority_summary_disabled">Powiadomienia o najwyższym priorytecie wysyłają powiadomienie tylko raz</string>
     <string name="settings_advanced_unifiedpush_summary_enabled">Ntfy będzie działać jako dystrybutor UnifiedPush</string>
     <string name="settings_advanced_unifiedpush_summary_disabled">Ntfy nie będzie dystrybutorem UnifiedPush</string>
+    <string name="settings_advanced_firebase_delivery_title">Dostarczanie przez Firebase</string>
+    <string name="settings_advanced_firebase_delivery_summary_auto">Pozwól serwerowi wybrać, jak Firebase dostarcza powiadomienia na to urządzenie</string>
+    <string name="settings_advanced_firebase_delivery_summary_topic">Odbieraj powiadomienia przez tematy Firebase, niezależnie od ustawień serwera. Wypróbuj, jeśli brakuje powiadomień.</string>
+    <string name="settings_advanced_firebase_delivery_summary_device">Odbieraj powiadomienia wysyłane bezpośrednio na to urządzenie zamiast przez tematy Firebase, niezależnie od ustawień serwera</string>
+    <string name="settings_advanced_firebase_delivery_entry_auto">Automatycznie (zalecane)</string>
+    <string name="settings_advanced_firebase_delivery_entry_topic">Tematy Firebase</string>
+    <string name="settings_advanced_firebase_delivery_entry_device">Bezpośrednio na to urządzenie</string>
     <string name="detail_settings_notifications_dedicated_channels_summary_off">Używa domyślnych ustawień (dźwięki, nadpisanie trybu nie przeszkadzać, itp.)</string>
     <string name="common_button_next">Następny</string>
     <string name="common_button_add">Dodaj</string>
@@ -350,4 +360,8 @@
     <string name="common_certificate_added_toast">Dodano certyfikat</string>
     <string name="common_certificate_deleted_toast">Usunięto certyfikat</string>
     <string name="main_menu_connection_error">Błąd połączenia</string>
+    <string name="common_button_reset_to_default">Przywróć ustawienia domyślne</string>
+    <string name="channel_subscriber_notification_no_network_title">Oczekiwanie na sieć</string>
+    <string name="channel_subscriber_notification_no_network_text">Powiadomienia zostaną wznowione, gdy będzie dostępna sieć Wi-Fi lub dane komórkowe</string>
+    <string name="connection_alert_title">Utracono połączenie</string>
 </resources>

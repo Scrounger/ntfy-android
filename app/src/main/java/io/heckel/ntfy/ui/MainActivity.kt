@@ -6,8 +6,11 @@ import android.animation.AnimatorListenerAdapter
 import android.app.AlarmManager
 import android.app.AlertDialog
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.ConnectivityManager
+import android.net.Network
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
@@ -49,7 +52,7 @@ import io.heckel.ntfy.R
 import io.heckel.ntfy.app.Application
 import io.heckel.ntfy.db.Repository
 import io.heckel.ntfy.db.Subscription
-import io.heckel.ntfy.firebase.FirebaseMessenger
+import io.heckel.ntfy.firebase.DeviceRegistrar
 import io.heckel.ntfy.msg.ApiService
 import io.heckel.ntfy.msg.DownloadManager
 import io.heckel.ntfy.msg.DownloadType
@@ -58,12 +61,15 @@ import io.heckel.ntfy.msg.Poller
 import io.heckel.ntfy.service.SubscriberService
 import io.heckel.ntfy.service.SubscriberServiceManager
 import io.heckel.ntfy.util.Log
+import io.heckel.ntfy.util.SUBSCRIPTION_ICONS
 import io.heckel.ntfy.util.dangerButton
 import io.heckel.ntfy.util.displayName
 import io.heckel.ntfy.util.formatDateShort
 import io.heckel.ntfy.util.isDarkThemeOn
 import io.heckel.ntfy.util.isIgnoringBatteryOptimizations
+import io.heckel.ntfy.util.isNetworkAvailable
 import io.heckel.ntfy.util.maybeSplitTopicUrl
+import io.heckel.ntfy.util.needsLocalNetworkPermission
 import io.heckel.ntfy.util.randomSubscriptionId
 import io.heckel.ntfy.util.shortUrl
 import io.heckel.ntfy.util.topicShortUrl
@@ -72,8 +78,11 @@ import io.heckel.ntfy.work.PollWorker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
 import java.util.Date
 import java.util.concurrent.TimeUnit
+import androidx.core.content.FileProvider
 import androidx.core.view.size
 import androidx.core.view.get
 import androidx.core.net.toUri
@@ -85,7 +94,6 @@ class MainActivity : AppCompatActivity(), AddFragment.SubscribeListener, Notific
     private val repository by lazy { (application as Application).repository }
     private val api by lazy { ApiService(this) }
     private val poller by lazy { Poller(api, repository) }
-    private val messenger = FirebaseMessenger()
 
     // UI elements
     private lateinit var menu: Menu
@@ -95,6 +103,7 @@ class MainActivity : AppCompatActivity(), AddFragment.SubscribeListener, Notific
     private lateinit var fab: FloatingActionButton
 
     // Other stuff
+    private var networkCallback: ConnectivityManager.NetworkCallback? = null
     private var workManager: WorkManager? = null // Context-dependent
     private var dispatcher: NotificationDispatcher? = null // Context-dependent
     private var appBaseUrl: String? = null // Context-dependent
@@ -342,15 +351,25 @@ class MainActivity : AppCompatActivity(), AddFragment.SubscribeListener, Notific
             }
         }
 
+        // Network state banner
+        showHideNoNetworkBanner()
+        val connectivityManager = getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
+        networkCallback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) {
+                runOnUiThread { showHideNoNetworkBanner() }
+            }
+            override fun onLost(network: Network) {
+                runOnUiThread { showHideNoNetworkBanner() }
+            }
+        }
+        connectivityManager.registerDefaultNetworkCallback(networkCallback!!)
+
         // Hide links that lead to payments, see https://github.com/binwiederhier/ntfy/issues/1463
         val howToLink = findViewById<TextView>(R.id.main_how_to_link)
         howToLink.isVisible = BuildConfig.PAYMENT_LINKS_AVAILABLE
 
         // Create notification channels right away, so we can configure them immediately after installing the app
         dispatcher?.init()
-
-        // Subscribe to control Firebase channel (so we can re-start the foreground service if it dies)
-        messenger.subscribe(ApiService.CONTROL_TOPIC)
 
         // Darrkkkk mode
         AppCompatDelegate.setDefaultNightMode(repository.getDarkMode())
@@ -361,15 +380,34 @@ class MainActivity : AppCompatActivity(), AddFragment.SubscribeListener, Notific
         schedulePeriodicDeleteWorker()
 
         // Permissions
-        maybeRequestNotificationPermission()
+        maybeRequestPermissions()
+
+        // FIXME 2026-05-04: Remove this migration after 1 month
+        migrateSubscriptionIconsFromCache()
     }
 
-    private fun maybeRequestNotificationPermission() {
-        // Android 13 (SDK 33) requires that we ask for permission to post notifications
-        // https://developer.android.com/develop/ui/views/notifications/notification-permission
+    private fun maybeRequestPermissions() {
+        lifecycleScope.launch(Dispatchers.IO) {
+            val permissions = mutableListOf<String>()
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_DENIED) {
-            ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 0)
+            // Android 13 (SDK 33) requires that we ask for permission to post notifications
+            // https://developer.android.com/develop/ui/views/notifications/notification-permission
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_DENIED) {
+                permissions.add(Manifest.permission.POST_NOTIFICATIONS)
+            }
+
+            // Existing subscriptions to self-hosted servers may be on the local network (new ones ask in AddFragment)
+            val hasSelfHostedSubscriptions = repository.getSubscriptions().any { it.baseUrl != appBaseUrl }
+            if (hasSelfHostedSubscriptions && needsLocalNetworkPermission(this@MainActivity)) {
+                permissions.add(Manifest.permission.ACCESS_LOCAL_NETWORK)
+            }
+
+            // Only one permission request can be active at a time, so we ask for everything at once
+            if (permissions.isNotEmpty()) {
+                withContext(Dispatchers.Main) {
+                    ActivityCompat.requestPermissions(this@MainActivity, permissions.toTypedArray(), 0)
+                }
+            }
         }
     }
 
@@ -377,6 +415,7 @@ class MainActivity : AppCompatActivity(), AddFragment.SubscribeListener, Notific
         super.onResume()
         showHideNotificationMenuItems()
         showHideConnectionErrorMenuItem(repository.getConnectionDetails())
+        showHideNoNetworkBanner()
         redrawList()
     }
 
@@ -423,6 +462,22 @@ class MainActivity : AppCompatActivity(), AddFragment.SubscribeListener, Notific
         } else {
             wsReconnectBanner.visibility = View.GONE
         }
+    }
+
+    private fun showHideNoNetworkBanner() {
+        val banner = findViewById<View>(R.id.main_banner_no_network)
+        banner.visibility = if (isNetworkAvailable(this)) View.GONE else View.VISIBLE
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        try {
+            val connectivityManager = getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
+            networkCallback?.let { connectivityManager.unregisterNetworkCallback(it) }
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to unregister network callback: ${e.message}", e)
+        }
+        networkCallback = null
     }
 
     private fun schedulePeriodicPollWorker() {
@@ -685,11 +740,8 @@ class MainActivity : AppCompatActivity(), AddFragment.SubscribeListener, Notific
         )
         viewModel.add(subscription)
 
-        // Subscribe to Firebase topic if ntfy.sh (even if instant, just to be sure!)
-        if (baseUrl == appBaseUrl) {
-            Log.d(TAG, "Subscribing to Firebase topic $topic")
-            messenger.subscribe(topic)
-        }
+        // Subscribe to Firebase topic if main server (app base URL), even if instant, just to be sure, while on FCM topic delivery
+        DeviceRegistrar.getInstance(this).maybeSubscribe(subscription)
 
         // Fetch cached messages
         lifecycleScope.launch(Dispatchers.IO) {
@@ -862,6 +914,38 @@ class MainActivity : AppCompatActivity(), AddFragment.SubscribeListener, Notific
             return
         }
         adapter.notifyItemRangeChanged(0, adapter.currentList.size)
+    }
+
+    // FIXME 2026-05-04: Remove this migration after 1 month
+    private fun migrateSubscriptionIconsFromCache() {
+        lifecycleScope.launch(Dispatchers.IO) {
+            delay(5_000) // 5 seconds
+            try {
+                val oldDir = File(cacheDir, SUBSCRIPTION_ICONS)
+                if (!oldDir.exists() || !oldDir.isDirectory) return@launch
+                val newDir = File(filesDir, SUBSCRIPTION_ICONS)
+                if (!newDir.exists()) newDir.mkdirs()
+                oldDir.listFiles()?.forEach { oldFile ->
+                    val newFile = File(newDir, oldFile.name)
+                    if (newFile.exists()) {
+                        oldFile.delete()
+                        return@forEach
+                    }
+                    if (oldFile.renameTo(newFile)) {
+                        val subscriptionId = oldFile.name.toLongOrNull() ?: return@forEach
+                        val newUri = FileProvider.getUriForFile(
+                            this@MainActivity,
+                            BuildConfig.APPLICATION_ID + ".provider",
+                            newFile
+                        )
+                        repository.updateSubscriptionIcon(subscriptionId, newUri.toString())
+                    }
+                }
+                oldDir.delete()
+            } catch (e: Exception) {
+                Log.w(TAG, "Failed to migrate subscription icons", e)
+            }
+        }
     }
 
     companion object {

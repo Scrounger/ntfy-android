@@ -33,7 +33,9 @@ import io.heckel.ntfy.backup.Backuper
 import io.heckel.ntfy.db.CustomHeader
 import io.heckel.ntfy.db.Repository
 import io.heckel.ntfy.db.User
+import io.heckel.ntfy.firebase.DeviceRegistrar
 import io.heckel.ntfy.service.SubscriberServiceManager
+import io.heckel.ntfy.up.Distributor
 import io.heckel.ntfy.util.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -324,6 +326,31 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
                 }
             }
 
+            // Connection alert
+            val connectionAlertPrefId = context?.getString(R.string.settings_advanced_connection_alert_key) ?: return
+            val connectionAlert: ListPreference? = findPreference(connectionAlertPrefId)
+            connectionAlert?.value = repository.getConnectionAlertSeconds().toString()
+            connectionAlert?.preferenceDataStore = object : PreferenceDataStore() {
+                override fun putString(key: String?, value: String?) {
+                    val seconds = value?.toLongOrNull() ?: return
+                    repository.setConnectionAlertSeconds(seconds)
+                }
+                override fun getString(key: String?, defValue: String?): String {
+                    return repository.getConnectionAlertSeconds().toString()
+                }
+            }
+            connectionAlert?.summaryProvider = Preference.SummaryProvider<ListPreference> { pref ->
+                when (pref.value?.toLongOrNull() ?: repository.getConnectionAlertSeconds()) {
+                    Repository.CONNECTION_ALERT_NEVER -> getString(R.string.settings_advanced_connection_alert_summary_never)
+                    Repository.CONNECTION_ALERT_FIVE_MINUTES_SECONDS -> getString(R.string.settings_advanced_connection_alert_summary_five_minutes)
+                    Repository.CONNECTION_ALERT_FIFTEEN_MINUTES_SECONDS -> getString(R.string.settings_advanced_connection_alert_summary_fifteen_minutes)
+                    Repository.CONNECTION_ALERT_ONE_HOUR_SECONDS -> getString(R.string.settings_advanced_connection_alert_summary_one_hour)
+                    Repository.CONNECTION_ALERT_THREE_HOURS_SECONDS -> getString(R.string.settings_advanced_connection_alert_summary_three_hours)
+                    Repository.CONNECTION_ALERT_TWELVE_HOURS_SECONDS -> getString(R.string.settings_advanced_connection_alert_summary_twelve_hours)
+                    else -> getString(R.string.settings_advanced_connection_alert_summary_never) // Must match default const
+                }
+            }
+
             // Dark mode
             val darkModePrefId = context?.getString(R.string.settings_general_dark_mode_key) ?: return
             val darkMode: ListPreference? = findPreference(darkModePrefId)
@@ -362,6 +389,7 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
                 val supportedLocales = listOf(
                     "" to getString(R.string.settings_general_language_system_default),
                     "en" to "English",
+                    "ar" to "العربية",
                     "bg" to "Български",
                     "ca" to "Català",
                     "cs" to "Čeština",
@@ -371,6 +399,7 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
                     "fi" to "Suomi",
                     "fr" to "Français",
                     "gl" to "Galego",
+                    "hu" to "Magyar",
                     "in" to "Bahasa Indonesia",
                     "it" to "Italiano",
                     "iw" to "עברית",
@@ -394,7 +423,7 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
                     "zh-TW" to "繁體中文"
                 )
                 // Set title with 3 random flags to help users find this preference
-                val flags = listOf("🇧🇬", "🇨🇿", "🇩🇪", "🇪🇸", "🇪🇪", "🇫🇮", "🇫🇷", "🇮🇩", "🇮🇱", "🇮🇳", "🇮🇹", "🇯🇵", "🇰🇷", "🇳🇱", "🇳🇴", "🇵🇱", "🇵🇹", "🇧🇷", "🇷🇴", "🇷🇺", "🇸🇪", "🇸🇰", "🇹🇷", "🇹🇼", "🇺🇦", "🇺🇿", "🇻🇳", "🇨🇳")
+                val flags = listOf("🇧🇬", "🇨🇿", "🇩🇪", "🇪🇸", "🇪🇪", "🇫🇮", "🇫🇷", "🇭🇺", "🇮🇩", "🇮🇱", "🇮🇳", "🇮🇹", "🇯🇵", "🇰🇷", "🇳🇱", "🇳🇴", "🇵🇱", "🇵🇹", "🇧🇷", "🇷🇴", "🇷🇺", "🇸🇪", "🇸🇰", "🇹🇷", "🇹🇼", "🇺🇦", "🇺🇿", "🇻🇳", "🇨🇳")
                 val randomFlags = flags.shuffled().take(3).joinToString(" ")
                 language.title = "${getString(R.string.settings_general_language_title)} $randomFlags"
                 language.entries = supportedLocales.map { it.second }.toTypedArray()
@@ -520,6 +549,28 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
                 }
             }
 
+            // Firebase delivery: follow the server, or always FCM topics or device (Firebase only)
+            val firebaseDeliveryPrefId = context?.getString(R.string.settings_advanced_firebase_delivery_key) ?: return
+            val firebaseDelivery: ListPreference? = findPreference(firebaseDeliveryPrefId)
+            firebaseDelivery?.isVisible = BuildConfig.FIREBASE_AVAILABLE
+            firebaseDelivery?.value = repository.getFirebaseDelivery()
+            firebaseDelivery?.preferenceDataStore = object : PreferenceDataStore() {
+                override fun putString(key: String?, value: String?) {
+                    repository.setFirebaseDelivery(value ?: Repository.FIREBASE_DELIVERY_AUTO)
+                    context?.let { DeviceRegistrar.getInstance(it).settingsChanged() }
+                }
+                override fun getString(key: String?, defValue: String?): String {
+                    return repository.getFirebaseDelivery()
+                }
+            }
+            firebaseDelivery?.summaryProvider = Preference.SummaryProvider<ListPreference> { pref ->
+                when (pref.value) {
+                    Repository.FIREBASE_DELIVERY_TOPIC -> getString(R.string.settings_advanced_firebase_delivery_summary_topic)
+                    Repository.FIREBASE_DELIVERY_DEVICE -> getString(R.string.settings_advanced_firebase_delivery_summary_device)
+                    else -> getString(R.string.settings_advanced_firebase_delivery_summary_auto)
+                }
+            }
+
             // Enable UnifiedPush
             val unifiedPushEnabledPrefId = context?.getString(R.string.settings_advanced_unifiedpush_key) ?: return
             val unifiedPushEnabled: SwitchPreferenceCompat? = findPreference(unifiedPushEnabledPrefId)
@@ -527,6 +578,13 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
             unifiedPushEnabled?.preferenceDataStore = object : PreferenceDataStore() {
                 override fun putBoolean(key: String?, value: Boolean) {
                     repository.setUnifiedPushEnabled(value)
+                    context?.let {
+                        if (value) {
+                            Distributor(it).enableComponents()
+                        } else {
+                            Distributor(it).disableComponents()
+                        }
+                    }
                 }
                 override fun getBoolean(key: String?, defValue: Boolean): Boolean {
                     return repository.getUnifiedPushEnabled()
@@ -711,6 +769,20 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
 
             // Update "Exact alarms" preference to match system setting
             updateExactAlarmsPref()
+
+            // Support ID (prefix of the device id, as in the server logs)
+            val supportIdPrefId = context?.getString(R.string.settings_about_support_id_key) ?: return
+            val supportIdPref: Preference? = findPreference(supportIdPrefId)
+            supportIdPref?.isVisible = BuildConfig.FIREBASE_AVAILABLE
+            lifecycleScope.launch {
+                val supportId = context?.let { DeviceRegistrar.getInstance(it).supportId() }
+                supportIdPref?.summary = supportId ?: getString(R.string.settings_about_support_id_not_registered)
+                supportIdPref?.onPreferenceClickListener = OnPreferenceClickListener {
+                    val context = context ?: return@OnPreferenceClickListener false
+                    supportId?.let { copyToClipboard(context, "ntfy support ID", it) }
+                    supportId != null
+                }
+            }
 
             // Version
             val versionPrefId = context?.getString(R.string.settings_about_version_key) ?: return

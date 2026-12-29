@@ -3,13 +3,16 @@ package io.heckel.ntfy.util
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.ContentResolver
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import android.content.res.Resources
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.drawable.RippleDrawable
+import android.net.ConnectivityManager
 import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
@@ -21,6 +24,7 @@ import android.view.View
 import android.widget.Button
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.content.ContextCompat
 import io.heckel.ntfy.R
 import io.heckel.ntfy.db.ACTION_PROGRESS_FAILED
 import io.heckel.ntfy.db.ACTION_PROGRESS_ONGOING
@@ -383,6 +387,14 @@ fun isIgnoringBatteryOptimizations(context: Context): Boolean {
 }
 
 // Returns true if dark mode is on, see https://stackoverflow.com/a/60761189/1440785
+// Android 17 (SDK 37) requires that we ask for permission to connect to servers on the local network,
+// which can only be self-hosted servers. Without it, these connections time out.
+// https://developer.android.com/privacy-and-security/local-network-permission
+fun needsLocalNetworkPermission(context: Context): Boolean {
+    return Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN
+            && ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_LOCAL_NETWORK) == PackageManager.PERMISSION_DENIED
+}
+
 fun Context.systemDarkThemeOn(): Boolean {
     return resources.configuration.uiMode and
             Configuration.UI_MODE_NIGHT_MASK == UI_MODE_NIGHT_YES
@@ -545,4 +557,11 @@ fun deriveNotificationId(baseUrl: String, topic: String, sequenceId: String): In
     val composite = "$baseUrl/$topic/$sequenceId"
     val hash = composite.hashCode()
     return if (hash == 0 || hash == Int.MIN_VALUE) 1 else abs(hash)
+}
+
+// We check for any active network, not specifically for internet connectivity,
+// because the ntfy server may be on a LAN without internet access.
+fun isNetworkAvailable(context: Context): Boolean {
+    val connectivityManager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+    return connectivityManager.activeNetwork != null
 }

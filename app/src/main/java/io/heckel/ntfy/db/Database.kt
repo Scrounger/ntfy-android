@@ -107,7 +107,8 @@ enum class ConnectionState {
 data class ConnectionDetails(
     val state: ConnectionState = ConnectionState.NOT_APPLICABLE,
     val error: Throwable? = null,
-    val nextRetryTime: Long = 0L
+    val nextRetryTime: Long = 0L,
+    val disconnectedSince: Long = 0L // ms timestamp we last left CONNECTED (0 = connected); drives the connection-lost alert
 ) {
     fun getStackTraceString(): String {
         return error?.stackTraceToString() ?: ""
@@ -596,6 +597,9 @@ interface SubscriptionDao {
     """)
     fun getLastNotificationId(subscriptionIds: Collection<Long>): String?
 
+    @Query("UPDATE subscription SET icon = :icon WHERE id = :subscriptionId")
+    fun updateSubscriptionIcon(subscriptionId: Long, icon: String?)
+
     @Query("DELETE FROM subscription WHERE id = :subscriptionId")
     fun remove(subscriptionId: Long)
 }
@@ -613,12 +617,13 @@ interface NotificationDao {
         WHERE subscriptionId = :subscriptionId
         AND deleted != 1
         AND (
-            title LIKE '%' || :query || '%' COLLATE NOCASE
-            OR message LIKE '%' || :query || '%' COLLATE NOCASE
-            OR tags LIKE '%' || :query || '%' COLLATE NOCASE
+            title LIKE '%' || :query || '%' ESCAPE '\' COLLATE NOCASE
+            OR message LIKE '%' || :query || '%' ESCAPE '\' COLLATE NOCASE
+            OR tags LIKE '%' || :query || '%' ESCAPE '\' COLLATE NOCASE
         )
         ORDER BY timestamp DESC
     """)
+    // The query must be escaped with Repository.escapeLike, so % and _ match literally
     fun listFlowFiltered(subscriptionId: Long, query: String): Flow<List<Notification>>
 
     @Query("SELECT * FROM notification WHERE deleted = 1 AND attachment_contentUri <> ''")
